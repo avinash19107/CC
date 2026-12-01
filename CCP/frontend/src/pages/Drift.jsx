@@ -93,7 +93,7 @@ export default function Drift({ apiBase }) {
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
-                Model Drift &amp; Continuous Adaptation
+                Model Drift &amp; Continuous Adaptation (M4)
               </h2>
               <span className={`px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase ${
                 driftData?.drift_detected

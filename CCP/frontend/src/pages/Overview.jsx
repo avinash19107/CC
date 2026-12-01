@@ -351,6 +351,48 @@ export default function Overview({ apiBase }) {
         </div>
       </div>
 
+      {/* Dataset & Trained Models Summary */}
+      <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div className="flex items-center space-x-2">
+            <Server className="w-4 h-4 text-indigo-600" />
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
+              Dataset &amp; Trained Model Specifications
+            </h3>
+          </div>
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
+            CIC-IDS2017 Benchmark
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 font-mono text-xs">
+          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+            <span className="text-[10px] text-slate-500 uppercase block">Raw Dataset</span>
+            <span className="font-bold text-slate-900">2,830,743</span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+            <span className="text-[10px] text-slate-500 uppercase block">Clean Sample</span>
+            <span className="font-bold text-indigo-600">300,055</span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+            <span className="text-[10px] text-slate-500 uppercase block">Train / Test (80/20)</span>
+            <span className="font-bold text-slate-900">240k / 60k</span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200/80">
+            <span className="text-[10px] text-slate-500 uppercase block">Input Features</span>
+            <span className="font-bold text-slate-900">25 Numeric</span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+            <span className="text-[10px] text-emerald-700 uppercase block">rf_v1 (Known)</span>
+            <span className="font-bold text-emerald-700">99.73% • 1.81 MB</span>
+          </div>
+          <div className="p-2.5 rounded-lg bg-purple-50 border border-purple-200">
+            <span className="text-[10px] text-purple-700 uppercase block">iso (Zero-Day)</span>
+            <span className="font-bold text-purple-700">86.89% • 2.18 MB</span>
+          </div>
+        </div>
+      </div>
+
       {/* Automated Defense Actions */}
       <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs">
         <div className="flex items-center justify-between mb-3">
