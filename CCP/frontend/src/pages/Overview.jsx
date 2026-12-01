@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ShieldAlert, Activity, Cpu, Server, Play, Square, 
-  AlertTriangle, CheckCircle2, ShieldCheck, ArrowUpRight, Radio, RefreshCw, Zap
+  AlertTriangle, CheckCircle2, ShieldCheck, ArrowUpRight, Radio, RefreshCw
 } from 'lucide-react';
 import { 
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
@@ -78,8 +78,6 @@ export default function Overview({ apiBase }) {
     { time: '12:00:25', flows: 55, attacks: 3 }
   ]);
   const [isSimulating, setIsSimulating] = useState(false);
-  const [injectingZeroDay, setInjectingZeroDay] = useState(false);
-  const [zeroDayBanner, setZeroDayBanner] = useState(null);
   const [replayOffset, setReplayOffset] = useState(0);
   const [backendConnected, setBackendConnected] = useState(false);
 
@@ -167,60 +165,6 @@ export default function Overview({ apiBase }) {
     return () => clearInterval(simInterval);
   }, [isSimulating, replayOffset, apiBase]);
 
-  const handleInjectZeroDay = async () => {
-    setInjectingZeroDay(true);
-    setZeroDayBanner(null);
-    try {
-      const zeroDayPayload = {
-        flow_id: `zday-${Math.random().toString(16).slice(2, 8)}`,
-        source_ip: `45.133.1.${Math.floor(Math.random() * 180) + 20}`,
-        dest_port: 31337,
-        protocol: "TCP",
-        features: {
-          "Destination Port": 31337,
-          "Flow Duration": 1250,
-          "Total Fwd Packets": 180,
-          "Total Backward Packets": 2,
-          "Total Length of Fwd Packets": 262800,
-          "Total Length of Bwd Packets": 120,
-          "Fwd Packet Length Max": 1460,
-          "Fwd Packet Length Min": 1460,
-          "Fwd Packet Length Mean": 1460,
-          "Bwd Packet Length Max": 60,
-          "Bwd Packet Length Min": 60,
-          "Bwd Packet Length Mean": 60,
-          "Flow Bytes/s": 210336000,
-          "Flow Packets/s": 145600,
-          "Flow IAT Mean": 6.9,
-          "Flow IAT Max": 45,
-          "Fwd IAT Mean": 6.9,
-          "Bwd IAT Mean": 0,
-          "FIN Flag Count": 0,
-          "SYN Flag Count": 18,
-          "RST Flag Count": 2,
-          "PSH Flag Count": 12,
-          "ACK Flag Count": 0,
-          "URG Flag Count": 4,
-          "Protocol": 6
-        }
-      };
-
-      const res = await safeFetchJson(apiUrl('predict'), {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(zeroDayPayload)
-      });
-
-      if (res) {
-        setZeroDayBanner(`Unseen Zero-Day Probe (${zeroDayPayload.source_ip}:31337) caught → ${res.label} | Risk: ${res.risk_level} | Action: ${res.simulated_action}`);
-        await fetchTelemetry();
-        setTimeout(() => setZeroDayBanner(null), 7000);
-      }
-    } finally {
-      setInjectingZeroDay(false);
-    }
-  };
-
   const riskDonutData = [
     { name: 'High Risk', value: stats.high_risk_alerts || 15, color: '#e11d48' },
     { name: 'Medium Risk', value: stats.medium_risk_alerts || 5, color: '#f59e0b' },
@@ -242,46 +186,27 @@ export default function Overview({ apiBase }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            onClick={handleInjectZeroDay}
-            disabled={injectingZeroDay}
-            className="flex items-center space-x-1.5 px-3.5 py-2 rounded-lg font-semibold text-xs transition-all shadow-xs bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200"
-            title="Send an unseen attack pattern not in CIC-IDS2017"
-          >
-            <Zap className="w-3.5 h-3.5 text-purple-600" />
-            <span>{injectingZeroDay ? 'Injecting...' : 'Inject Zero-Day'}</span>
-          </button>
-
-          <button
-            onClick={() => setIsSimulating(!isSimulating)}
-            className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-semibold text-xs transition-all shadow-sm ${
-              isSimulating
-                ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-600/20'
-                : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20'
-            }`}
-          >
-            {isSimulating ? (
-              <>
-                <Square className="w-3.5 h-3.5 fill-current" />
-                <span>Stop Ingestion</span>
-              </>
-            ) : (
-              <>
-                <Play className="w-3.5 h-3.5 fill-current" />
-                <span>Simulate Live Traffic</span>
-              </>
-            )}
-          </button>
-        </div>
+        <button
+          onClick={() => setIsSimulating(!isSimulating)}
+          className={`flex items-center space-x-2 px-4 py-2 rounded-lg font-semibold text-xs transition-all shadow-sm ${
+            isSimulating
+              ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-600/20'
+              : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-600/20'
+          }`}
+        >
+          {isSimulating ? (
+            <>
+              <Square className="w-3.5 h-3.5 fill-current" />
+              <span>Stop Ingestion</span>
+            </>
+          ) : (
+            <>
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>Simulate Live Traffic</span>
+            </>
+          )}
+        </button>
       </div>
-
-      {zeroDayBanner && (
-        <div className="p-3 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 text-xs font-mono flex items-center gap-2 shadow-xs">
-          <Zap className="w-4 h-4 text-purple-600 shrink-0" />
-          <span>{zeroDayBanner}</span>
-        </div>
-      )}
 
       {/* KPI Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

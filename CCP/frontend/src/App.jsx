@@ -51,7 +51,7 @@ class ErrorBoundary extends Component {
 }
 
 function MainApp() {
-  const [activeTab, setActiveTab] = useState('overview');
+  const [activeTab, setActiveTab] = useState('finder');
 
   // Smart API Base URL:
   // Automatically strips any trailing slashes to avoid 404 errors (e.g. //stats)
@@ -70,11 +70,11 @@ function MainApp() {
   const apiBase = getApiBase();
 
   const navItems = [
-    { id: 'overview', label: 'Overview', icon: Activity, tag: 'Live' },
     { id: 'finder', label: 'Attack Finder', icon: Radar, tag: 'Scan' },
     { id: 'detection', label: 'Detection', icon: Crosshair, tag: 'M2' },
     { id: 'threats', label: 'Threat Analysis', icon: Sparkles, tag: 'SHAP' },
     { id: 'drift', label: 'Drift & Adaptation', icon: GitBranch, tag: 'M4' },
+    { id: 'overview', label: 'Overview', icon: Activity, tag: 'Dataset' },
   ];
 
   return (
