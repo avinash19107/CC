@@ -144,3 +144,51 @@ def replay_flows(request: ReplayRequest = Body(...)):
         flows=records
     )
 
+_DATASET_CACHE = None
+PARQUET_PATH = os.path.join(os.path.dirname(settings.model_pack_dir), "data", "clean", "flows_clean.parquet")
+
+def _get_dataset_df():
+    global _DATASET_CACHE
+    if _DATASET_CACHE is not None:
+        return _DATASET_CACHE
+    if os.path.exists(PARQUET_PATH):
+        _DATASET_CACHE = pd.read_parquet(PARQUET_PATH)
+    elif os.path.exists(DEMO_FLOWS_PATH):
+        _DATASET_CACHE = pd.read_csv(DEMO_FLOWS_PATH)
+    else:
+        raise HTTPException(status_code=500, detail="Dataset files not found.")
+    return _DATASET_CACHE
+
+@router.get("/dataset")
+def get_trained_dataset(
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=25, ge=1, le=100),
+    attack_type: str = Query(default="All")
+):
+    """Returns paginated rows from the cleaned trained dataset (300,055 flows or demo fallback)."""
+    df = _get_dataset_df()
+    total_rows = len(df)
+    attack_types = sorted([str(x) for x in df["Attack_Type"].dropna().unique()]) if "Attack_Type" in df.columns else []
+
+    if attack_type and attack_type != "All" and "Attack_Type" in df.columns:
+        filtered_df = df[df["Attack_Type"] == attack_type]
+    else:
+        filtered_df = df
+
+    filtered_rows = len(filtered_df)
+    page_df = filtered_df.iloc[offset:offset + limit].copy()
+
+    # Replace any NaN/Inf cleanly for JSON serialization
+    page_df = page_df.replace([np.inf, -np.inf], 0).fillna(0)
+    rows = page_df.to_dict(orient="records")
+
+    return {
+        "total_rows": total_rows,
+        "filtered_rows": filtered_rows,
+        "offset": offset,
+        "limit": limit,
+        "attack_types": attack_types,
+        "columns": list(df.columns),
+        "rows": rows
+    }
+
