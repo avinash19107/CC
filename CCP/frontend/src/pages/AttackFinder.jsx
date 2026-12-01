@@ -241,29 +241,148 @@ export default function AttackFinder({ apiBase }) {
 
   return (
     <div className="space-y-5">
-      {/* M1 Preprocessing Pipeline Strip */}
-      <div className="p-3.5 rounded-xl bg-white border border-slate-200/90 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center space-x-2.5">
-          <Radar className="w-4 h-4 text-indigo-600" />
-          <span className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
-            M1: Network Traffic Collection &amp; Preprocessing
-          </span>
-        </div>
-        <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
-          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">1. Raw Flow / CSV</span>
-          <span className="text-slate-400">→</span>
-          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200 font-semibold">2. Clean NaN/Inf</span>
-          <span className="text-slate-400">→</span>
-          <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">3. 25 Features + Scaler</span>
-          <span className="text-slate-400">→</span>
-          <span className="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">4. M2 Inference</span>
-        </div>
+      {/* M1 Operations Title Only */}
+      <div className="p-4 rounded-xl bg-white border border-slate-200/90 shadow-xs flex items-center space-x-2.5">
+        <Radar className="w-4 h-4 text-indigo-600" />
+        <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
+          M1 Operations
+        </h2>
       </div>
 
       {scanError && (
         <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />
           {scanError}
+        </div>
+      )}
+
+      {/* Side-by-Side: Previous Traffic Collection (Left) & Upload CSV (Right) */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        {/* Left: Previous Traffic Collection */}
+        <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-indigo-600" />
+              Previous Traffic Collection
+            </h3>
+            <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">
+              Preprocessed
+            </span>
+          </div>
+
+          <p className="text-[11px] text-slate-500">
+            Historical CIC-IDS2017 &amp; Zeek/CICFlowMeter network flow logs cleaned, feature-extracted, and normalized.
+          </p>
+
+          <div className="grid grid-cols-2 gap-3 font-mono text-xs">
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] text-slate-500 uppercase block">Raw Collected</span>
+              <span className="text-sm font-bold text-slate-900">2,830,743 Flows</span>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] text-slate-500 uppercase block">Cleaned Sample</span>
+              <span className="text-sm font-bold text-indigo-600">300,055 Flows</span>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] text-slate-500 uppercase block">Extracted Features</span>
+              <span className="text-sm font-bold text-slate-900">25 Numeric</span>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200/80">
+              <span className="text-[10px] text-slate-500 uppercase block">Scaling &amp; Pool</span>
+              <span className="text-sm font-bold text-emerald-700">StandardScaler</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: Upload CSV */}
+        <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs space-y-4 flex flex-col justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-2">
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                Upload CSV
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Upload new CSV network flow logs (up to 100 rows per scan) for M1 preprocessing &amp; threat scanning.
+              </p>
+            </div>
+
+            <label className="cursor-pointer flex items-center space-x-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-all shadow-sm">
+              <Upload className="w-3.5 h-3.5" />
+              <span>{csvScanning ? 'Scanning CSV...' : 'Upload & Scan CSV'}</span>
+              <input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" disabled={csvScanning} />
+            </label>
+          </div>
+
+          {csvStats ? (
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 font-mono">
+              <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                <span className="text-[10px] text-slate-500 uppercase block">Scanned</span>
+                <span className="text-sm font-bold text-slate-900">{csvStats.total}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-center">
+                <span className="text-[10px] text-rose-700 uppercase block">Threats</span>
+                <span className="text-sm font-bold text-rose-700">{csvStats.threats}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-purple-50 border border-purple-200 text-center">
+                <span className="text-[10px] text-purple-700 uppercase block">Zero-Day</span>
+                <span className="text-sm font-bold text-purple-700">{csvStats.zeroDays}</span>
+              </div>
+              <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-center">
+                <span className="text-[10px] text-emerald-700 uppercase block">Benign</span>
+                <span className="text-sm font-bold text-emerald-700">{csvStats.benign}</span>
+              </div>
+            </div>
+          ) : (
+            <div className="p-4 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 text-center text-[11px] font-mono text-slate-500">
+              Select a <code>.csv</code> file to sanitize NaN/Inf values, extract 25 features, and scan for attacks.
+            </div>
+          )}
+        </div>
+      </div>
+
+      {csvResults.length > 0 && (
+        <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-[11px] font-mono">
+              <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-semibold border-b border-slate-200">
+                <tr>
+                  <th className="py-2.5 px-3">Flow ID</th>
+                  <th className="py-2.5 px-3">Source IP</th>
+                  <th className="py-2.5 px-3">Port</th>
+                  <th className="py-2.5 px-3">Verdict</th>
+                  <th className="py-2.5 px-3">Risk</th>
+                  <th className="py-2.5 px-3">Anomaly</th>
+                  <th className="py-2.5 px-3">Defense</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {csvResults.slice(0, 15).map((r, i) => (
+                  <tr key={i} className="hover:bg-slate-50/80 transition-colors">
+                    <td className="py-2 px-3 text-indigo-600 font-bold">{r.flow_id}</td>
+                    <td className="py-2 px-3 text-slate-800">{r.source_ip}</td>
+                    <td className="py-2 px-3 text-slate-500">{r.dest_port}</td>
+                    <td className="py-2 px-3 font-semibold">
+                      <span className={r.label === 'Zero-Day Anomaly' ? 'text-purple-700' : r.prediction === 1 ? 'text-rose-700' : 'text-emerald-700'}>
+                        {r.label}
+                      </span>
+                    </td>
+                    <td className="py-2 px-3">
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                        r.risk_level === 'High' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
+                        r.risk_level === 'Medium' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+                        'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      }`}>
+                        {r.risk_level}
+                      </span>
+                    </td>
+                    <td className="py-2 px-3 text-purple-600">{r.anomaly_score}</td>
+                    <td className="py-2 px-3 font-semibold text-slate-800">{r.simulated_action}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -450,91 +569,6 @@ export default function AttackFinder({ apiBase }) {
             </div>
           )}
         </div>
-      </div>
-
-      {/* Batch CSV Attack Finder */}
-      <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-2">
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-              Real-Time CSV Attack Finder (Batch Scanner)
-            </h3>
-            <p className="text-[11px] text-slate-500 mt-0.5">
-              Upload any CSV network flow log (up to 100 rows per scan) to immediately isolate attacks and zero-day anomalies.
-            </p>
-          </div>
-
-          <label className="cursor-pointer flex items-center space-x-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs transition-all shadow-sm">
-            <Upload className="w-3.5 h-3.5" />
-            <span>{csvScanning ? 'Scanning CSV...' : 'Upload & Scan CSV'}</span>
-            <input type="file" accept=".csv" onChange={handleCsvUpload} className="hidden" disabled={csvScanning} />
-          </label>
-        </div>
-
-        {csvStats && (
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
-            <div className="p-3 rounded-lg bg-slate-50 border border-slate-200 text-center">
-              <span className="text-[10px] text-slate-500 uppercase block">Scanned Flows</span>
-              <span className="text-base font-bold text-slate-900">{csvStats.total}</span>
-            </div>
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-center">
-              <span className="text-[10px] text-rose-700 uppercase block">Threats Found</span>
-              <span className="text-base font-bold text-rose-700">{csvStats.threats}</span>
-            </div>
-            <div className="p-3 rounded-lg bg-purple-50 border border-purple-200 text-center">
-              <span className="text-[10px] text-purple-700 uppercase block">Zero-Day Anomalies</span>
-              <span className="text-base font-bold text-purple-700">{csvStats.zeroDays}</span>
-            </div>
-            <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-center">
-              <span className="text-[10px] text-emerald-700 uppercase block">Benign Clean</span>
-              <span className="text-base font-bold text-emerald-700">{csvStats.benign}</span>
-            </div>
-          </div>
-        )}
-
-        {csvResults.length > 0 && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-[11px] font-mono">
-              <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-semibold border-b border-slate-200">
-                <tr>
-                  <th className="py-2.5 px-3">Flow ID</th>
-                  <th className="py-2.5 px-3">Source IP</th>
-                  <th className="py-2.5 px-3">Port</th>
-                  <th className="py-2.5 px-3">Verdict</th>
-                  <th className="py-2.5 px-3">Risk</th>
-                  <th className="py-2.5 px-3">Anomaly</th>
-                  <th className="py-2.5 px-3">Defense</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {csvResults.slice(0, 15).map((r, i) => (
-                  <tr key={i} className="hover:bg-slate-50/80 transition-colors">
-                    <td className="py-2 px-3 text-indigo-600 font-bold">{r.flow_id}</td>
-                    <td className="py-2 px-3 text-slate-800">{r.source_ip}</td>
-                    <td className="py-2 px-3 text-slate-500">{r.dest_port}</td>
-                    <td className="py-2 px-3 font-semibold">
-                      <span className={r.label === 'Zero-Day Anomaly' ? 'text-purple-700' : r.prediction === 1 ? 'text-rose-700' : 'text-emerald-700'}>
-                        {r.label}
-                      </span>
-                    </td>
-                    <td className="py-2 px-3">
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        r.risk_level === 'High' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
-                        r.risk_level === 'Medium' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
-                        'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      }`}>
-                        {r.risk_level}
-                      </span>
-                    </td>
-                    <td className="py-2 px-3 text-purple-600">{r.anomaly_score}</td>
-                    <td className="py-2 px-3 font-semibold text-slate-800">{r.simulated_action}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
       </div>
     </div>
   );
