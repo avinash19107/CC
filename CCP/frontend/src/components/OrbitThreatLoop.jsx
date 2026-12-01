@@ -66,15 +66,15 @@ const buildFlowPayload = (severity, flowId, ip) => {
     dest_port: 443,
     protocol: 'TCP',
     features: {
-      "Destination Port": 443, "Flow Duration": 45200, "Total Fwd Packets": 8,
-      "Total Backward Packets": 10, "Total Length of Fwd Packets": 1240,
-      "Total Length of Bwd Packets": 4820, "Fwd Packet Length Max": 320,
-      "Fwd Packet Length Min": 0, "Fwd Packet Length Mean": 155,
-      "Bwd Packet Length Max": 1460, "Bwd Packet Length Min": 0, "Bwd Packet Length Mean": 482,
-      "Flow Bytes/s": 134070, "Flow Packets/s": 398, "Flow IAT Mean": 2658,
-      "Flow IAT Max": 12400, "Fwd IAT Mean": 6457, "Bwd IAT Mean": 5022,
-      "FIN Flag Count": 1, "SYN Flag Count": 1, "RST Flag Count": 0,
-      "PSH Flag Count": 2, "ACK Flag Count": 1, "URG Flag Count": 0, "Protocol": 6
+      "Destination Port": 443, "Flow Duration": 132759, "Total Fwd Packets": 15,
+      "Total Backward Packets": 12, "Total Length of Fwd Packets": 865,
+      "Total Length of Bwd Packets": 8654, "Fwd Packet Length Max": 210,
+      "Fwd Packet Length Min": 0, "Fwd Packet Length Mean": 57.67,
+      "Bwd Packet Length Max": 2753, "Bwd Packet Length Min": 0, "Bwd Packet Length Mean": 721.17,
+      "Flow Bytes/s": 71701.35, "Flow Packets/s": 203.38, "Flow IAT Mean": 5106.12,
+      "Flow IAT Max": 31286, "Fwd IAT Mean": 9482.79, "Bwd IAT Mean": 8777.91,
+      "FIN Flag Count": 0, "SYN Flag Count": 0, "RST Flag Count": 0,
+      "PSH Flag Count": 1, "ACK Flag Count": 0, "URG Flag Count": 0, "Protocol": 6
     }
   };
 };
@@ -202,9 +202,21 @@ export default function OrbitThreatLoop({ apiBase }) {
             Live Dataset Orbit &amp; Real-Time Attack Interceptor
           </h3>
         </div>
-        <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
-          360° Continuous ML Loop
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
+            360° Continuous ML Loop
+          </span>
+          <button
+            onClick={() => {
+              setNodes(DATASET_NODES);
+              setStatusMessage(null);
+            }}
+            className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 font-semibold transition-colors"
+            title="Reset orbit to baseline dataset flows"
+          >
+            Reset Loop
+          </button>
+        </div>
       </div>
 
       {/* Main Split: Animated Circle (Left) + New Ingested Attack Controls (Right) */}
@@ -239,19 +251,25 @@ export default function OrbitThreatLoop({ apiBase }) {
             {/* Orbiting Nodes */}
             {nodes.map((node) => {
               const totalAngle = ((node.angle + rotationAngle) * Math.PI) / 180;
-              const radius = 124;
-              const x = Math.cos(totalAngle) * radius;
-              const y = Math.sin(totalAngle) * radius;
-
               const isInjected = node.kind === 'injected';
               const isBlocked = node.state === 'blocked';
               const isDetected = node.state === 'detected';
+              const radius = isBlocked && node.severity === 'High' ? 142 : 120;
+              const x = Math.cos(totalAngle) * radius;
+              const y = Math.sin(totalAngle) * radius;
 
               let badgeColor = 'bg-emerald-500 border-white text-emerald-800';
               if (node.severity === 'High') badgeColor = 'bg-rose-500 border-white text-rose-800';
               else if (node.severity === 'Medium') badgeColor = 'bg-amber-500 border-white text-amber-800';
 
-              if (isBlocked) badgeColor = 'bg-slate-900 border-rose-500 text-rose-700';
+              if (isBlocked && node.severity === 'High') badgeColor = 'bg-slate-900 border-rose-500 text-rose-700';
+
+              const blockedTag =
+                node.severity === 'High'
+                  ? `BLOCKED ${node.id}`
+                  : node.severity === 'Medium'
+                  ? `LIMITED ${node.id}`
+                  : `LOGGED ${node.id}`;
 
               return (
                 <div
@@ -277,8 +295,12 @@ export default function OrbitThreatLoop({ apiBase }) {
                   </div>
                   <span
                     className={`mt-1 px-1.5 py-0.2 rounded text-[8px] font-mono font-bold whitespace-nowrap shadow-xs border ${
-                      isBlocked
+                      isBlocked && node.severity === 'High'
                         ? 'bg-rose-600 text-white border-rose-700'
+                        : isBlocked && node.severity === 'Medium'
+                        ? 'bg-amber-500 text-white border-amber-600'
+                        : isBlocked
+                        ? 'bg-emerald-600 text-white border-emerald-700'
                         : isDetected
                         ? 'bg-amber-400 text-slate-900 border-amber-500'
                         : isInjected
@@ -286,7 +308,7 @@ export default function OrbitThreatLoop({ apiBase }) {
                         : 'bg-white/95 text-slate-700 border-slate-200'
                     }`}
                   >
-                    {isBlocked ? `BLOCKED ${node.id}` : isInjected ? `${node.ip}` : node.label}
+                    {isBlocked ? blockedTag : isInjected ? `${node.ip}` : node.label}
                   </span>
                 </div>
               );

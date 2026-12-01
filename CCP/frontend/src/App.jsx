@@ -78,7 +78,7 @@ function MainApp() {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 antialiased font-sans selection:bg-indigo-500/20 selection:text-indigo-700">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-slate-50 to-indigo-50/40 text-slate-800 antialiased font-sans selection:bg-indigo-500/20 selection:text-indigo-700">
       {/* Top Navigation Bar */}
       <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-md px-6 py-3.5 flex items-center justify-between shadow-xs">
         <div className="flex items-center space-x-3.5">
