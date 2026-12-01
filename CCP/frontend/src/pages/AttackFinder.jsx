@@ -241,19 +241,6 @@ export default function AttackFinder({ apiBase }) {
 
   return (
     <div className="space-y-5">
-      {/* Page Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
-        <div className="flex items-center space-x-2.5">
-          <Radar className="w-4 h-4 text-indigo-600" />
-          <h2 className="text-sm font-bold text-slate-900 uppercase tracking-wider font-mono">
-            Real-Time Attack Finder &amp; Zero-Day Scanner
-          </h2>
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-purple-50 text-purple-700 border border-purple-200 font-semibold">
-            RF + Isolation Forest
-          </span>
-        </div>
-      </div>
-
       {scanError && (
         <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs font-mono flex items-center gap-2">
           <AlertTriangle className="w-4 h-4 shrink-0" />

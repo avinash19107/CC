@@ -137,38 +137,6 @@ function MainApp() {
               </button>
             );
           })}
-
-          {/* Clean Environment Specs Card */}
-          <div className="pt-4">
-            <div className="p-3.5 rounded-xl bg-white border border-slate-200/90 shadow-xs space-y-2.5">
-              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-800">
-                <span className="flex items-center gap-1.5">
-                  <Layers className="w-3.5 h-3.5 text-indigo-600" />
-                  Engine Telemetry
-                </span>
-                <span className="text-[10px] font-mono text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded font-bold">v1.0</span>
-              </div>
-              
-              <div className="space-y-1.5 text-[11px] font-mono">
-                <div className="flex justify-between text-slate-500">
-                  <span>Benchmark</span>
-                  <span className="text-slate-800 font-semibold">CIC-IDS2017</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Flow Sample</span>
-                  <span className="text-slate-800 font-semibold">300,055</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Input Features</span>
-                  <span className="text-slate-800 font-semibold">25 Numeric</span>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Model Engine</span>
-                  <span className="text-indigo-600 font-bold">RandomForest</span>
-                </div>
-              </div>
-            </div>
-          </div>
         </aside>
 
         {/* Tab Content Area */}

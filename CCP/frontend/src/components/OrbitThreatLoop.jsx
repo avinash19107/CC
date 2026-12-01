@@ -203,9 +203,6 @@ export default function OrbitThreatLoop({ apiBase }) {
           </h3>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold">
-            360° Continuous ML Loop
-          </span>
           <button
             onClick={() => {
               setNodes(DATASET_NODES);
