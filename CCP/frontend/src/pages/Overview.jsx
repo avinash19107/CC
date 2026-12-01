@@ -7,6 +7,7 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, 
   Tooltip, PieChart, Pie, Cell 
 } from 'recharts';
+import ModelBenchmarks from '../components/ModelBenchmarks';
 
 const DEFAULT_STATS = {
   total_flows_monitored: 300070,
@@ -392,6 +393,9 @@ export default function Overview({ apiBase }) {
           </div>
         </div>
       </div>
+
+      {/* Trained Model Performance & Confusion Matrices */}
+      <ModelBenchmarks apiBase={apiBase} />
 
       {/* Automated Defense Actions */}
       <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs">

@@ -52,6 +52,9 @@ class ErrorBoundary extends Component {
 
 function MainApp() {
   const [activeTab, setActiveTab] = useState('finder');
+  const [m1CsvFlows, setM1CsvFlows] = useState([]);
+  const [m1CsvFileName, setM1CsvFileName] = useState('');
+  const [selectedM3FlowId, setSelectedM3FlowId] = useState(null);
 
   // Smart API Base URL:
   // Automatically strips any trailing slashes to avoid 404 errors (e.g. //stats)
@@ -70,11 +73,11 @@ function MainApp() {
   const apiBase = getApiBase();
 
   const navItems = [
-    { id: 'finder', label: 'Traffic & Attack Finder', icon: Radar, tag: 'M1' },
-    { id: 'detection', label: 'Intrusion Detection', icon: Crosshair, tag: 'M2' },
-    { id: 'threats', label: 'Threat Analysis', icon: Sparkles, tag: 'M3' },
-    { id: 'drift', label: 'Drift & Adaptation', icon: GitBranch, tag: 'M4' },
-    { id: 'overview', label: 'Dataset & Models', icon: Activity, tag: 'M5' },
+    { id: 'finder', label: 'Traffic Collection & Preprocessing', icon: Radar, tag: 'M1' },
+    { id: 'detection', label: 'AI Intrusion Detection', icon: Crosshair, tag: 'M2' },
+    { id: 'threats', label: 'Explainable AI & Threats', icon: Sparkles, tag: 'M3' },
+    { id: 'drift', label: 'Concept Drift & Adaptation', icon: GitBranch, tag: 'M4' },
+    { id: 'overview', label: 'Dataset & Trained Models', icon: Activity, tag: 'M5' },
   ];
 
   return (
@@ -107,7 +110,7 @@ function MainApp() {
       {/* Main Container */}
       <div className="flex flex-col md:flex-row max-w-7xl mx-auto px-4 sm:px-6 py-6 gap-6">
         {/* Navigation Sidebar */}
-        <aside className="w-full md:w-64 shrink-0 space-y-1">
+        <aside className="w-full md:w-72 shrink-0 space-y-1">
           <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-3 py-1 font-bold">
             Security Modules
           </div>
@@ -125,9 +128,9 @@ function MainApp() {
                     : 'text-slate-600 hover:bg-white hover:text-slate-900 border border-transparent hover:border-slate-200 hover:shadow-xs'
                 }`}
               >
-                <div className="flex items-center space-x-2.5">
-                  <Icon className={`w-4 h-4 ${isActive ? 'text-white' : 'text-slate-500'}`} />
-                  <span>{item.label}</span>
+                <div className="flex items-center space-x-2.5 text-left">
+                  <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-white' : 'text-slate-500'}`} />
+                  <span className="leading-tight">{item.label}</span>
                 </div>
                 <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${
                   isActive ? 'bg-white/20 text-white font-medium' : 'bg-slate-100 text-slate-500 border border-slate-200/80 font-medium'
@@ -142,9 +145,31 @@ function MainApp() {
         {/* Tab Content Area */}
         <main className="flex-1 min-w-0">
           {activeTab === 'overview' && <Overview apiBase={apiBase} />}
-          {activeTab === 'finder' && <AttackFinder apiBase={apiBase} />}
-          {activeTab === 'detection' && <Detection apiBase={apiBase} />}
-          {activeTab === 'threats' && <Threats apiBase={apiBase} />}
+          {activeTab === 'finder' && (
+            <AttackFinder
+              apiBase={apiBase}
+              m1CsvFlows={m1CsvFlows}
+              m1CsvFileName={m1CsvFileName}
+              onCsvLoaded={(flows, name) => {
+                setM1CsvFlows(flows);
+                setM1CsvFileName(name);
+              }}
+            />
+          )}
+          {activeTab === 'detection' && (
+            <Detection
+              apiBase={apiBase}
+              m1CsvFlows={m1CsvFlows}
+              m1CsvFileName={m1CsvFileName}
+              onInspectInM3={(flowId) => {
+                setSelectedM3FlowId(flowId || null);
+                setActiveTab('threats');
+              }}
+            />
+          )}
+          {activeTab === 'threats' && (
+            <Threats apiBase={apiBase} selectedFlowId={selectedM3FlowId} />
+          )}
           {activeTab === 'drift' && <Drift apiBase={apiBase} />}
         </main>
       </div>

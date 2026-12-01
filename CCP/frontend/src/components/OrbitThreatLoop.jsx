@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import {
   Radar, ShieldAlert, ShieldBan, ShieldCheck, Zap,
-  RefreshCw, Lock, CheckCircle2, AlertTriangle, Crosshair
+  RefreshCw, Lock, CheckCircle2, AlertTriangle, Crosshair, FileSpreadsheet, Sparkles
 } from 'lucide-react';
 
 const DATASET_NODES = [
@@ -79,15 +79,38 @@ const buildFlowPayload = (severity, flowId, ip) => {
   };
 };
 
-export default function OrbitThreatLoop({ apiBase }) {
+export default function OrbitThreatLoop({ apiBase, m1CsvFlows = [], m1CsvFileName = '', onInspectInM3 }) {
   const [nodes, setNodes] = useState(DATASET_NODES);
   const [randomIp, setRandomIp] = useState(generateRandomIp);
   const [askSeverity, setAskSeverity] = useState(false);
   const [statusMessage, setStatusMessage] = useState(null);
-  const [interceptLog, setInterceptLog] = useState([]);
+  const [dbInjected, setDbInjected] = useState([]);
+  const [checkingCsv, setCheckingCsv] = useState(false);
+  const [lastThreatId, setLastThreatId] = useState(null);
   const [rotationAngle, setRotationAngle] = useState(0);
 
   const apiUrl = (path) => `${(apiBase || '').replace(/\/+$/, '')}/${(path || '').replace(/^\/+/, '')}`;
+
+  const fetchDbInjected = async () => {
+    try {
+      const r = await fetch(apiUrl('actions'));
+      if (r.ok) {
+        const data = await r.json();
+        if (Array.isArray(data)) {
+          const injectedOnly = data.filter(
+            (a) => String(a.flow_id || '').startsWith('atk-') || String(a.flow_id || '').startsWith('csv-')
+          );
+          setDbInjected(injectedOnly);
+        }
+      }
+    } catch (e) {
+      console.warn("Failed to load injected DB actions:", e);
+    }
+  };
+
+  useEffect(() => {
+    fetchDbInjected();
+  }, [apiBase]);
 
   // Continuous smooth 360-degree loop rotation
   useEffect(() => {
@@ -162,27 +185,88 @@ export default function OrbitThreatLoop({ apiBase }) {
         );
         setStatusMessage({
           phase: 'blocked',
-          text: `${actionTaken.toUpperCase()} EXECUTED on ${flowId} (${targetIp}) — ID Isolated from Loop.`
+          text: `${actionTaken.toUpperCase()} EXECUTED on ${flowId} (${targetIp}) — Saved to DB & Isolated.`
         });
 
-        setInterceptLog((prev) => [
-          {
-            flow_id: flowId,
-            ip: targetIp,
-            port: newNode.port,
-            severity: detectedLevel,
-            verdict: verdictLabel,
-            action: actionTaken,
-            anomaly: backendRes?.anomaly_score ?? (chosenSeverity === 'High' ? 0.74 : chosenSeverity === 'Medium' ? 0.58 : 0.31),
-            time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-          },
-          ...prev.slice(0, 5)
-        ]);
+        if (detectedLevel !== 'Low') setLastThreatId(flowId);
+        fetchDbInjected();
       }, 950);
     }, 1100);
   };
 
+  const handleCheckM1Csv = async () => {
+    if (!m1CsvFlows || m1CsvFlows.length === 0) return;
+    setCheckingCsv(true);
+    setStatusMessage({
+      phase: 'scanning',
+      text: `Scanning ${m1CsvFlows.length} flows from ${m1CsvFileName || 'M1 CSV'} and adding threats to live loop...`
+    });
+
+    try {
+      const r = await fetch(apiUrl('predict'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ flows: m1CsvFlows })
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const preds = await r.json();
+      const list = Array.isArray(preds) ? preds : [preds];
+
+      const threats = list
+        .map((p, idx) => ({
+          ...p,
+          source_ip: m1CsvFlows[idx]?.source_ip || `172.16.0.${(idx % 200) + 10}`,
+          dest_port: m1CsvFlows[idx]?.dest_port || 80
+        }))
+        .filter((p) => p.prediction === 1 || p.is_anomaly || p.risk_level !== 'Low');
+
+      const orbitTargets = (threats.length > 0 ? threats : list.slice(0, 5)).slice(0, 8);
+      const csvNodes = orbitTargets.map((t, i) => ({
+        id: t.flow_id,
+        label: t.label || 'CSV Threat',
+        ip: t.source_ip,
+        port: t.dest_port,
+        kind: 'injected',
+        severity: t.risk_level || 'High',
+        state: 'scanning',
+        angle: ((360 / Math.max(1, orbitTargets.length)) * i + 25) % 360
+      }));
+
+      setNodes([...DATASET_NODES.slice(0, 4), ...csvNodes]);
+      if (threats.length > 0) setLastThreatId(threats[0].flow_id);
+
+      setTimeout(() => {
+        setNodes((prev) =>
+          prev.map((n) => (String(n.id).startsWith('csv-') ? { ...n, state: 'detected' } : n))
+        );
+        setStatusMessage({
+          phase: 'detected',
+          text: `CLASSIFIED ${threats.length} threats from ${m1CsvFileName || 'M1 CSV'}! Isolating & logging to DB...`
+        });
+
+        setTimeout(() => {
+          setNodes((prev) =>
+            prev.map((n) => (String(n.id).startsWith('csv-') ? { ...n, state: 'blocked' } : n))
+          );
+          setStatusMessage({
+            phase: 'blocked',
+            text: `M1 CSV Complete: ${threats.length} threats classified & saved to DB. Ready for M3 SHAP Explanation.`
+          });
+          fetchDbInjected();
+        }, 900);
+      }, 1000);
+    } catch (e) {
+      setStatusMessage({
+        phase: 'detected',
+        text: `M1 CSV check error: ${e.message}`
+      });
+    } finally {
+      setCheckingCsv(false);
+    }
+  };
+
   return (
+    <div className="space-y-5">
     <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs space-y-4">
       <style>{`
         @keyframes radarSweep {
@@ -194,27 +278,20 @@ export default function OrbitThreatLoop({ apiBase }) {
         }
       `}</style>
 
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
-        <div className="flex items-center space-x-2">
-          <Radar className="w-4 h-4 text-indigo-600" />
-          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
-            Live Dataset Orbit &amp; Real-Time Attack Interceptor
-          </h3>
-        </div>
-        <div className="flex items-center gap-2">
+      {/* Conditional Check M1 CSV Bar (only shown when M1 has an uploaded CSV) */}
+      {m1CsvFlows && m1CsvFlows.length > 0 && (
+        <div className="flex justify-end pb-2 border-b border-slate-100">
           <button
-            onClick={() => {
-              setNodes(DATASET_NODES);
-              setStatusMessage(null);
-            }}
-            className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200 font-semibold transition-colors"
-            title="Reset orbit to baseline dataset flows"
+            onClick={handleCheckM1Csv}
+            disabled={checkingCsv}
+            className="flex items-center gap-1.5 text-[11px] font-mono px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-xs transition-colors"
+            title={`Classify ${m1CsvFlows.length} flows from ${m1CsvFileName}`}
           >
-            Reset Loop
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>{checkingCsv ? 'Checking CSV...' : `Check M1 CSV (${m1CsvFlows.length})`}</span>
           </button>
         </div>
-      </div>
+      )}
 
       {/* Main Split: Animated Circle (Left) + New Ingested Attack Controls (Right) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
@@ -329,6 +406,14 @@ export default function OrbitThreatLoop({ apiBase }) {
                 <Zap className="w-3.5 h-3.5 shrink-0 animate-pulse" />
               )}
               <span>{statusMessage.text}</span>
+              {statusMessage.phase === 'blocked' && lastThreatId && onInspectInM3 && (
+                <button
+                  onClick={() => onInspectInM3(lastThreatId)}
+                  className="ml-2 px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-bold flex items-center gap-1"
+                >
+                  <Sparkles className="w-3 h-3" /> Explain in M3
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -337,12 +422,8 @@ export default function OrbitThreatLoop({ apiBase }) {
         <div className="lg:col-span-5 space-y-4">
           <div className="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-3.5">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                <Zap className="w-4 h-4 text-purple-600" />
+              <span className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
                 New Ingested Attack
-              </span>
-              <span className="text-[10px] font-mono text-slate-500 bg-white px-2 py-0.5 rounded border border-slate-200">
-                Side Staging
               </span>
             </div>
 
@@ -409,57 +490,89 @@ export default function OrbitThreatLoop({ apiBase }) {
               </div>
             )}
           </div>
-
-          {/* Intercepted & Blocked IDs Log */}
-          <div className="p-4 rounded-xl bg-white border border-slate-200/90 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-slate-900 uppercase tracking-wider font-mono flex items-center gap-1.5">
-                <ShieldBan className="w-3.5 h-3.5 text-rose-600" />
-                Found &amp; Blocked Attack IDs
-              </span>
-              <span className="text-[10px] font-mono text-slate-500">
-                {interceptLog.length} Intercepted
-              </span>
-            </div>
-
-            {interceptLog.length > 0 ? (
-              <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
-                {interceptLog.map((item, idx) => (
-                  <div
-                    key={idx}
-                    className="p-2 rounded-lg bg-slate-50 border border-slate-200/80 flex items-center justify-between text-[11px] font-mono"
-                  >
-                    <div>
-                      <span className="font-bold text-indigo-600">{item.flow_id}</span>
-                      <span className="text-slate-500 ml-1.5">({item.ip})</span>
-                    </div>
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                          item.severity === 'High'
-                            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-                            : item.severity === 'Medium'
-                            ? 'bg-amber-50 text-amber-700 border border-amber-200'
-                            : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        }`}
-                      >
-                        {item.severity}
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded text-[9px] font-bold bg-slate-900 text-white">
-                        {item.action}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <p className="text-[11px] text-slate-400 font-mono py-3 text-center">
-                Click <strong>Inject New Attack into Loop</strong> and pick Low, Medium, or High to watch the system find &amp; block the exact ID.
-              </p>
-            )}
-          </div>
         </div>
       </div>
+    </div>
+
+    {/* Full-Width DB-Backed Table Matching Automated Defense Actions */}
+    <div className="p-5 rounded-xl bg-white border border-slate-200/90 shadow-xs">
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center space-x-2">
+          <ShieldCheck className="w-4 h-4 text-emerald-600" />
+          <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider font-mono">
+            Injected Attack Defense Log
+          </h3>
+        </div>
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-[11px] font-mono">
+          <thead className="bg-slate-50 text-slate-600 uppercase tracking-wider font-semibold border-b border-slate-200">
+            <tr>
+              <th className="py-2.5 px-3">Flow ID</th>
+              <th className="py-2.5 px-3">Source IP</th>
+              <th className="py-2.5 px-3">Port</th>
+              <th className="py-2.5 px-3">Risk Level</th>
+              <th className="py-2.5 px-3">Action</th>
+              <th className="py-2.5 px-3">Timestamp</th>
+              <th className="py-2.5 px-3">M3 Explain</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {dbInjected.length > 0 ? (
+              dbInjected.slice(0, 15).map((act, i) => (
+                <tr key={i} className="hover:bg-slate-50/80 transition-colors">
+                  <td className="py-2.5 px-3 text-indigo-600 font-bold">{act.flow_id}</td>
+                  <td className="py-2.5 px-3 text-slate-800 font-medium">{act.source_ip}</td>
+                  <td className="py-2.5 px-3 text-slate-500">{act.dest_port}</td>
+                  <td className="py-2.5 px-3">
+                    <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                      act.risk_level === 'High' ? 'bg-rose-50 text-rose-700 border border-rose-200' :
+                      act.risk_level === 'Medium' ? 'bg-amber-50 text-amber-700 border border-amber-200' :
+                      'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                    }`}>
+                      {act.risk_level}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3 font-semibold text-slate-800">{act.action}</td>
+                  <td className="py-2.5 px-3">
+                    <span className="text-[10px] text-slate-600 bg-slate-100 border border-slate-200 px-2 py-0.5 rounded whitespace-nowrap">
+                      {act.timestamp
+                        ? new Date(act.timestamp).toLocaleString([], {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            second: '2-digit'
+                          })
+                        : 'Just now'}
+                    </span>
+                  </td>
+                  <td className="py-2.5 px-3">
+                    {act.risk_level !== 'Low' && onInspectInM3 ? (
+                      <button
+                        onClick={() => onInspectInM3(act.flow_id)}
+                        className="px-2 py-0.5 rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-[10px] font-bold flex items-center gap-1"
+                      >
+                        <Sparkles className="w-3 h-3" /> Explain
+                      </button>
+                    ) : (
+                      <span className="text-[10px] text-slate-400">—</span>
+                    )}
+                  </td>
+                </tr>
+              ))
+            ) : (
+              <tr>
+                <td colSpan={7} className="py-6 text-center text-slate-400 font-mono">
+                  No injected attacks stored in DB yet. Click <strong>Inject New Attack into Loop</strong> or <strong>Check M1 CSV</strong> above.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+    </div>
     </div>
   );
 }
