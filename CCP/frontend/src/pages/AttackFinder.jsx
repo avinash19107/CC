@@ -3,6 +3,7 @@ import {
   Radar, ShieldAlert, ShieldCheck, Zap, Upload, Play,
   AlertTriangle, CheckCircle2, FileSpreadsheet, Sparkles
 } from 'lucide-react';
+import OrbitThreatLoop from '../components/OrbitThreatLoop';
 
 const REQUIRED_FEATURES = [
   "Destination Port", "Flow Duration", "Total Fwd Packets", "Total Backward Packets",
@@ -259,6 +260,9 @@ export default function AttackFinder({ apiBase }) {
           {scanError}
         </div>
       )}
+
+      {/* Animated Rotating Dataset Orbit + Side Attack Injection */}
+      <OrbitThreatLoop apiBase={apiBase} />
 
       {/* Interactive Custom / Zero-Day Flow Scanner */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
