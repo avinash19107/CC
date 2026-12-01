@@ -110,11 +110,18 @@ class ThreatExplainer:
         is_anomaly = bool(iso_pred_raw == -1)
         iso_score = float(-self.iso.score_samples(scaled_2d)[0]) # higher = more anomalous
 
+        # Zero-Day Promotion: if supervised RF didn't recognize it, but Isolation Forest flags an anomaly
+        is_zero_day = False
+        if mal_prob < 0.40 and is_anomaly:
+            is_zero_day = True
+            pred_label = 1
+            risk_level = "High" if iso_score >= 0.62 else "Medium"
+
         top_features = []
         alert_text = None
 
-        # Compute SHAP explanation for Medium and High risk flows
-        if mal_prob >= 0.40:
+        # Compute SHAP explanation for Medium, High, or Zero-Day Anomaly flows
+        if mal_prob >= 0.40 or is_zero_day:
             shap_values = self.explainer.shap_values(scaled_2d)
             # In binary classification, shap_values is array for positive class or list [class0, class1]
             if isinstance(shap_values, list) and len(shap_values) == 2:
@@ -141,10 +148,11 @@ class ThreatExplainer:
             top_3 = feat_impacts[:3]
             top_features = feat_impacts[:6] # Keep top 6 for UI waterfall
 
-            # Format natural alert text:
-            # "Flow 1832: High risk (0.93). Top reasons: Flow Packets/s high, Flow Duration short, Destination Port 445."
             reasons = [f"{item['feature']} {item['direction']}" for item in top_3]
-            alert_text = f"Flow {flow_id}: {risk_level} risk ({mal_prob:.2f}). Top reasons: {', '.join(reasons)}."
+            if is_zero_day:
+                alert_text = f"Flow {flow_id}: Zero-Day Anomaly ({risk_level} risk, anomaly {iso_score:.2f}). Top reasons: {', '.join(reasons)}."
+            else:
+                alert_text = f"Flow {flow_id}: {risk_level} risk ({mal_prob:.2f}). Top reasons: {', '.join(reasons)}."
 
         # Automated Simulated Response Policy
         if risk_level == "High":
@@ -154,12 +162,15 @@ class ThreatExplainer:
         else:
             simulated_action = "Log only"
 
+        label_str = "Zero-Day Anomaly" if is_zero_day else ("Malicious" if pred_label == 1 else "Benign")
+        effective_risk_score = max(mal_prob, min(0.95, iso_score)) if is_zero_day else mal_prob
+
         return {
             "flow_id": flow_id,
             "prediction": pred_label,
-            "label": "Malicious" if pred_label == 1 else "Benign",
+            "label": label_str,
             "malicious_probability": round(mal_prob, 4),
-            "risk_score": round(mal_prob, 4),
+            "risk_score": round(effective_risk_score, 4),
             "risk_level": risk_level,
             "anomaly_score": round(iso_score, 4),
             "is_anomaly": is_anomaly,

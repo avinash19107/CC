@@ -1,12 +1,13 @@
 import React, { useState, Component } from 'react';
 import { 
   Shield, Activity, Crosshair, Sparkles, GitBranch, 
-  Terminal, AlertTriangle, RefreshCw, Radio, Layers
+  Terminal, AlertTriangle, RefreshCw, Radio, Layers, Radar
 } from 'lucide-react';
 import Overview from './pages/Overview';
 import Detection from './pages/Detection';
 import Threats from './pages/Threats';
 import Drift from './pages/Drift';
+import AttackFinder from './pages/AttackFinder';
 
 // React Error Boundary to prevent any white screen
 class ErrorBoundary extends Component {
@@ -70,6 +71,7 @@ function MainApp() {
 
   const navItems = [
     { id: 'overview', label: 'Overview', icon: Activity, tag: 'Live' },
+    { id: 'finder', label: 'Attack Finder', icon: Radar, tag: 'Scan' },
     { id: 'detection', label: 'Detection', icon: Crosshair, tag: 'M2' },
     { id: 'threats', label: 'Threat Analysis', icon: Sparkles, tag: 'SHAP' },
     { id: 'drift', label: 'Drift & Adaptation', icon: GitBranch, tag: 'M4' },
@@ -172,6 +174,7 @@ function MainApp() {
         {/* Tab Content Area */}
         <main className="flex-1 min-w-0">
           {activeTab === 'overview' && <Overview apiBase={apiBase} />}
+          {activeTab === 'finder' && <AttackFinder apiBase={apiBase} />}
           {activeTab === 'detection' && <Detection apiBase={apiBase} />}
           {activeTab === 'threats' && <Threats apiBase={apiBase} />}
           {activeTab === 'drift' && <Drift apiBase={apiBase} />}
