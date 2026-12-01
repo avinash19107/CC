@@ -70,11 +70,11 @@ function MainApp() {
   const apiBase = getApiBase();
 
   const navItems = [
-    { id: 'finder', label: 'Attack Finder', icon: Radar, tag: 'Scan' },
-    { id: 'detection', label: 'Detection', icon: Crosshair, tag: 'M2' },
-    { id: 'threats', label: 'Threat Analysis', icon: Sparkles, tag: 'SHAP' },
+    { id: 'finder', label: 'Traffic & Attack Finder', icon: Radar, tag: 'M1' },
+    { id: 'detection', label: 'Intrusion Detection', icon: Crosshair, tag: 'M2' },
+    { id: 'threats', label: 'Threat Analysis', icon: Sparkles, tag: 'M3' },
     { id: 'drift', label: 'Drift & Adaptation', icon: GitBranch, tag: 'M4' },
-    { id: 'overview', label: 'Overview', icon: Activity, tag: 'Dataset' },
+    { id: 'overview', label: 'Dataset & Models', icon: Activity, tag: 'M5' },
   ];
 
   return (
@@ -107,7 +107,7 @@ function MainApp() {
       {/* Main Container */}
       <div className="flex flex-col md:flex-row max-w-7xl mx-auto px-4 sm:px-6 py-6 gap-6">
         {/* Navigation Sidebar */}
-        <aside className="w-full md:w-60 shrink-0 space-y-1">
+        <aside className="w-full md:w-64 shrink-0 space-y-1">
           <div className="text-[10px] font-mono uppercase tracking-wider text-slate-500 px-3 py-1 font-bold">
             Security Modules
           </div>
