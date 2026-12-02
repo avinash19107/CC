@@ -74,7 +74,7 @@ function MainApp() {
 
   const navItems = [
     { id: 'finder', label: 'Traffic Collection & Preprocessing', icon: Radar, tag: 'M1' },
-    { id: 'detection', label: 'AI Intrusion Detection', icon: Crosshair, tag: 'M2' },
+    { id: 'detection', label: 'ML Intrusion Detection', icon: Crosshair, tag: 'M2' },
     { id: 'threats', label: 'Explainable AI & Threats', icon: Sparkles, tag: 'M3' },
     { id: 'drift', label: 'Concept Drift & Adaptation', icon: GitBranch, tag: 'M4' },
     { id: 'overview', label: 'Dataset & Trained Models', icon: Activity, tag: 'M5' },
